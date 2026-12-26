@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" width="128" height="96">
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.45"/>
+      <stop offset="78%" stop-color="#ff8c00" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disk" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#f59e0b" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#fde68a" stop-opacity="1"/>
+      <stop offset="78%" stop-color="#f59e0b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="rotate(-12 64 48)">
+    <!-- Subtle outer glow -->
+    <circle cx="64" cy="48" r="38" fill="url(#halo)"/>
+    <!-- Thin gravitational lensing ring -->
+    <circle cx="64" cy="48" r="23" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-opacity="0.85"/>
+    <!-- Deep black event horizon -->
+    <circle cx="64" cy="48" r="20.5" fill="#050508"/>
+    <!-- Clean horizontal accretion beam -->
+    <rect x="8" y="45.2" width="112" height="5.6" rx="2.8" fill="url(#disk)"/>
+  </g>
+</svg>

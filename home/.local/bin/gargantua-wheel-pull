@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# usage: gargantua-wheel-pull APP_ID TITLE
+# Moves that window to the workspace you are on, then focuses it. Exit 0 = done.
+LOG="$HOME/.wheel-pull.log"
+app="$1"; title="$2"
+ws=$(hyprctl -j activeworkspace 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])') || exit 1
+info=$(hyprctl -j clients 2>/dev/null | python3 -c '
+import json,sys
+app,title,ws=sys.argv[1],sys.argv[2],int(sys.argv[3])
+cl=[c for c in json.load(sys.stdin) if c.get("mapped",True) and c.get("class")==app]
+exact=[c for c in cl if c.get("title")==title]
+pick=(exact or cl or [None])[0]
+if pick: print(pick["address"], pick["workspace"]["id"])
+' "$app" "$title" "$ws") || exit 1
+[ -n "$info" ] || { echo "$(date +%T) no window for $app / $title" >>"$LOG"; exit 1; }
+addr=${info% *}; at=${info#* }
+addr="0x${addr#0x}"
+where() { hyprctl -j clients 2>/dev/null | python3 -c '
+import json,sys
+a=sys.argv[1]
+print(next((c["workspace"]["id"] for c in json.load(sys.stdin) if c["address"]==a), -99))' "$addr"; }
+try() { hyprctl dispatch "$1" >/dev/null 2>&1; }
+
+if [ "$at" != "$ws" ] && [ "$at" -ge 0 ] 2>/dev/null; then
+  for cmd in \
+    "movetoworkspacesilent $ws,address:$addr" \
+    "hl.dsp.window.move({ workspace = $ws, follow = false, window = \"address:$addr\" })" \
+    "hl.dsp.window.move({ workspace = $ws, window = \"address:$addr\" })" \
+    "hl.dsp.window.move({ workspace = \"$ws\", window = \"address:$addr\" })"; do
+    try "$cmd"; sleep 0.08
+    if [ "$(where)" = "$ws" ]; then echo "$(date +%T) moved with: $cmd" >>"$LOG"; break; fi
+  done
+  [ "$(where)" = "$ws" ] || { echo "$(date +%T) could not move $app ($addr) from $at to $ws" >>"$LOG"; exit 1; }
+fi
+for cmd in \
+  "focuswindow address:$addr" \
+  "hl.dsp.focus({ window = \"address:$addr\" })"; do
+  try "$cmd"; sleep 0.05
+  cur=$(hyprctl -j activewindow 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin).get("address",""))' 2>/dev/null)
+  [ "$cur" = "$addr" ] && { echo "$(date +%T) focused with: $cmd" >>"$LOG"; exit 0; }
+done
+echo "$(date +%T) moved but could not focus $addr" >>"$LOG"
+exit 0

@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+set -e
+
+AMBER='\033[38;2;245;158;11m'
+GOLD='\033[38;2;253;230;138m'
+GRAY='\033[38;2;156;163;175m'
+GREEN='\033[38;2;34;197;94m'
+RESET='\033[0m'
+BOLD='\033[1m'
+
+print_banner() {
+local mode_title="$1"
+local mode_sub="$2"
+clear
+echo -e "${AMBER}"
+cat <<'__ART__'
+           .       *        .       .         *
+      *         .    _..._       .       *
+  .       *       .-'     '-.        .        .
+               .-'   .---.   '-.
+ ==============|====(  ●  )====|==============   G A R G A N T U A
+               '-.   '---'   .-'
+      .           '-..___..-'      *       .
+           *          .         .       *
+__ART__
+echo -e "${RESET}  ${BOLD}${GOLD}◈ MODE:${RESET} ${BOLD}${AMBER}${mode_title}${RESET}"
+echo -e "  ${GRAY}↳ ${mode_sub}${RESET}"
+echo -e "${AMBER}  ────────────────────────────────────────────────────────────${RESET}\n"
+}
+
+set_tlp_profile() {
+local profile="$1"
+if command -v tlp >/dev/null 2>&1; then
+sudo -n tlp "$profile" >/dev/null 2>&1 || true
+fi
+}
+
+hypr_perf_fx() {
+local enabled="$1"
+if command -v hyprctl >/dev/null 2>&1 && [ -n "$WAYLAND_DISPLAY" ]; then
+if [ "$enabled" = "false" ]; then
+  hyprctl keyword decoration:blur:enabled false >/dev/null 2>&1 || true
+  hyprctl keyword decoration:shadow:enabled false >/dev/null 2>&1 || true
+  hyprctl keyword animations:enabled false >/dev/null 2>&1 || true
+else
+  hyprctl reload >/dev/null 2>&1 || true
+fi
+fi
+}
+
+case "${1:-help}" in
+web)
+print_banner "WEB TEST SANDBOX" "Isolated Chromium Dev Profile • Zero Extensions • Auto-DevTools"
+WEB_PROFILE="$HOME/.config/gargantua-web-test"
+mkdir -p "$WEB_PROFILE"
+echo -e "  ${GREEN}✓${RESET} Active listening ports:"
+ss -tulnp 2>/dev/null | grep -E 'LISTEN' | head -n 6 | sed 's/^/    /' || echo "    No local ports listening yet."
+echo ""
+echo -e "  ${AMBER}⚡${RESET} Launching isolated Web-Test Chromium..."
+setsid -f chromium \
+  --user-data-dir="$WEB_PROFILE" \
+  --no-first-run \
+  --disable-sync \
+  --disable-background-networking \
+  --auto-open-devtools-for-tabs \
+  "about:blank" >/dev/null 2>&1
+echo -e "  ${GREEN}✓${RESET} Ready! Use ${BOLD}mode-reset${RESET} when finished.\n"
+;;
+
+android)
+print_banner "ANDROID STUDIO & EMULATOR PERFORMANCE" "Max CPU Performance • KVM Hardware Accel • RAM Optimization"
+set_tlp_profile "ac"
+hypr_perf_fx "false"
+
+if [ -e /dev/kvm ]; then
+  echo -e "  ${GREEN}✓${RESET} KVM Hardware Virtualization: ${BOLD}ACTIVE (/dev/kvm)${RESET}"
+else
+  echo -e "  ${AMBER}!${RESET} KVM device not found. Check BIOS VT-x settings."
+fi
+
+MEM_AVAIL=$(free -h | awk '/^Mem:/ {print $7}')
+echo -e "  ${GREEN}✓${RESET} Available RAM before launch: ${BOLD}${MEM_AVAIL}${RESET}"
+
+STUDIO_BIN=""
+for p in "$HOME/android-studio/bin/studio.sh" "$HOME/.local/share/android-studio/bin/studio.sh" "/opt/android-studio/bin/studio.sh" "$(command -v studio 2>/dev/null)"; do
+  if [ -n "$p" ] && [ -x "$p" ]; then
+    STUDIO_BIN="$p"
+    break
+  fi
+done
+
+if [ -n "$STUDIO_BIN" ]; then
+  echo -e "  ${AMBER}⚡${RESET} Starting Android Studio ($STUDIO_BIN)..."
+  setsid -f "$STUDIO_BIN" >/dev/null 2>&1
+else
+  echo -e "  ${GRAY}• Android Studio binary not installed yet (system performance is tuned & ready for installation).${RESET}"
+fi
+echo -e "\n  ${GREEN}✓${RESET} System tuned for Android builds & emulator. Run ${BOLD}mode-reset${RESET} afterward.\n"
+;;
+
+linux)
+print_banner "LINUX SANDBOX & SYSTEM LAB" "Kernel Telemetry • Service Monitor • Isolated Test Workspace"
+mkdir -p "$HOME/Gargantua/sandbox"
+echo -e "  ${GREEN}✓${RESET} Kernel: ${BOLD}$(uname -r)${RESET}"
+echo -e "  ${GREEN}✓${RESET} Sandbox Directory: ${BOLD}$HOME/Gargantua/sandbox${RESET}"
+echo -e "  ${GREEN}✓${RESET} Failed Services: $(systemctl --failed --no-legend | wc -l)"
+cd "$HOME/Gargantua/sandbox"
+echo -e "\n  ${AMBER}⚡${RESET} Tip: Run ${BOLD}btop${RESET} for live telemetry or test scripts safely inside ~/Gargantua/sandbox.\n"
+;;
+
+battery)
+print_banner "DEEP SPACE BATTERY SAVER" "TLP Battery Profile • Reduced Brightness • Minimal Compositor FX"
+set_tlp_profile "bat"
+hypr_perf_fx "false"
+if command -v brightnessctl >/dev/null 2>&1; then
+  brightnessctl -q set 35% || true
+  echo -e "  ${GREEN}✓${RESET} Display brightness lowered to ${BOLD}35%${RESET}"
+fi
+echo -e "  ${GREEN}✓${RESET} Compositor blur/shadows disabled to save GPU power"
+echo -e "  ${GREEN}✓${RESET} TLP switched to battery conservation profile\n"
+;;
+
+geek)
+print_banner "GEEK CODING & DEV WORKSPACE" "Focus Mode • Git / Yazi / Terminal Tooling Ready"
+set_tlp_profile "ac"
+echo -e "  ${GREEN}✓${RESET} Dev Tools Ready: ${BOLD}fzf • zoxide • yazi • lazygit • btop${RESET}"
+echo -e "  ${GREEN}✓${RESET} Project Root: ${BOLD}$HOME/Gargantua${RESET}"
+echo -e "  ${AMBER}⚡${RESET} Quick keys: ${BOLD}lazygit${RESET} (Git UI) | ${BOLD}yazi${RESET} (File Manager) | ${BOLD}Super+Shift+F2${RESET} (Command Hub)\n"
+;;
+
+reset)
+print_banner "GARGANTUA STANDARD ORBIT" "Restoring Default Visual Effects, Brightness & Balanced Power"
+set_tlp_profile "start"
+hypr_perf_fx "true"
+if command -v brightnessctl >/dev/null 2>&1; then
+  brightnessctl -q set 70% || true
+fi
+echo -e "  ${GREEN}✓${RESET} Hyprland visual effects & animations restored"
+echo -e "  ${GREEN}✓${RESET} Display brightness set to ${BOLD}70%${RESET}"
+echo -e "  ${GREEN}✓${RESET} TLP restored to automatic power profile\n"
+;;
+
+help|*)
+print_banner "GARGANTUA MODE CONTROLLER" "Switch your workstation state with a single command"
+echo -e "  ${AMBER}test-web${RESET}      → Launch isolated Chromium with DevTools for web testing"
+echo -e "  ${AMBER}test-android${RESET}  → Tune CPU/KVM & launch Android Studio"
+echo -e "  ${AMBER}test-linux${RESET}    → Enter Linux sandbox & check kernel/services"
+echo -e "  ${AMBER}battery-mode${RESET}  → Maximize battery life (35% brightness, TLP bat, FX off)"
+echo -e "  ${AMBER}geek-mode${RESET}     → Activate developer coding environment"
+echo -e "  ${AMBER}mode-reset${RESET}    → Restore default Gargantua settings\n"
+;;
+esac

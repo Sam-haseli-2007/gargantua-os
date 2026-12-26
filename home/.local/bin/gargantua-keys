@@ -1,0 +1,5 @@
+#!/bin/sh
+# shortcut list; the same key closes it
+pkill -x rofi && exit 0
+exec rofi -no-config -dmenu -i -p "کلیدها" -theme "$HOME/.config/gargantua/keys.rasi" \
+  < "$HOME/.config/gargantua/keys.txt" >/dev/null

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Reads terminal output on stdin, copies it with a question, opens the AI panel.
+text=$(tail -n 60)
+if [ -z "$text" ]; then
+  notify-send "AI panel" "No output found. Run the command again, then press Ctrl+Shift+X."
+  exit 0
+fi
+printf 'این خطای ترمینال لینوکس (دبیان) را توضیح بده و راه حلش را بگو:\n\n%s\n' "$text" | wl-copy
+if ! hyprctl monitors -j | jq -e 'any(.[]; .specialWorkspace.name == "special:ai")' >/dev/null; then
+  "$HOME/.local/bin/gargantua-ai"
+fi
+notify-send "AI panel" "Copied. Click the question box and press Ctrl+V."

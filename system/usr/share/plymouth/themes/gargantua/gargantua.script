@@ -1,0 +1,78 @@
+# static picture and a thin progress line: nothing animates on its own
+Window.SetBackgroundTopColor(0.0196, 0.0196, 0.0314);
+Window.SetBackgroundBottomColor(0.0196, 0.0196, 0.0314);
+
+sx = Window.GetX();
+sy = Window.GetY();
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+size = Math.Int(sh * 0.40);
+logo = Sprite(Image("logo.png").Scale(size, size));
+logo.SetPosition(sx + Math.Int((sw - size) / 2), sy + Math.Int(sh * 0.17), 1);
+
+title_image = Image("title.png");
+th = Math.Int(sh * 0.032);
+tw = Math.Int(title_image.GetWidth() * th / title_image.GetHeight());
+title = Sprite(title_image.Scale(tw, th));
+title.SetPosition(sx + Math.Int((sw - tw) / 2), sy + Math.Int(sh * 0.62), 2);
+
+bar_w = Math.Int(sw * 0.16);
+bar_x = sx + Math.Int((sw - bar_w) / 2);
+bar_y = sy + Math.Int(sh * 0.72);
+track = Sprite(Image("track.png").Scale(bar_w, 3));
+track.SetPosition(bar_x, bar_y, 2);
+fill_image = Image("fill.png");
+fill = Sprite();
+fill.SetPosition(bar_x, bar_y, 3);
+last_width = 0;
+
+fun on_progress(duration, progress) {
+    w = Math.Int(bar_w * Math.Min(progress, 1));
+    if (w > global.last_width) {
+        global.last_width = w;
+        fill.SetImage(fill_image.Scale(w, 3));
+    }
+}
+Plymouth.SetBootProgressFunction(on_progress);
+
+# text under the bar: disk password, questions, disk check messages
+prompt_line = Sprite();
+input_line = Sprite();
+message_line = Sprite();
+
+fun center(sprite, text, height, r, g, b) {
+    image = Image.Text(text, r, g, b);
+    sprite.SetImage(image);
+    sprite.SetPosition(sx + Math.Int((sw - image.GetWidth()) / 2), sy + Math.Int(sh * height), 4);
+}
+
+fun on_password(prompt, bullets) {
+    stars = "";
+    for (i = 0; i < bullets; i++) stars += "* ";
+    center(prompt_line, prompt, 0.77, 0.95, 0.96, 0.96);
+    center(input_line, stars, 0.82, 0.96, 0.62, 0.04);
+}
+Plymouth.SetDisplayPasswordFunction(on_password);
+
+fun on_question(prompt, entry) {
+    center(prompt_line, prompt, 0.77, 0.95, 0.96, 0.96);
+    center(input_line, entry, 0.82, 0.96, 0.62, 0.04);
+}
+Plymouth.SetDisplayQuestionFunction(on_question);
+
+fun on_normal() {
+    prompt_line.SetImage(Image(""));
+    input_line.SetImage(Image(""));
+}
+Plymouth.SetDisplayNormalFunction(on_normal);
+
+fun on_message(text) {
+    center(message_line, text, 0.90, 0.61, 0.64, 0.69);
+}
+Plymouth.SetDisplayMessageFunction(on_message);
+
+fun on_hide_message(text) {
+    message_line.SetImage(Image(""));
+}
+Plymouth.SetHideMessageFunction(on_hide_message);

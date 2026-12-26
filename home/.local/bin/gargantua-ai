@@ -1,0 +1,28 @@
+#!/bin/sh
+# Show/hide the AI panel.  "gargantua-ai claude" or "gargantua-ai chatgpt" switches service.
+DIR="$HOME/.config/gargantua"
+PROFILE="$DIR/ai-profile"
+toggle() { hyprctl dispatch 'hl.dsp.workspace.toggle_special("ai")' >/dev/null; }
+
+case "$1" in
+  claude)  url=https://claude.ai ;;
+  chatgpt) url=https://chatgpt.com ;;
+  *)       url= ;;
+esac
+if [ -n "$url" ]; then
+  echo "$url" > "$DIR/ai-url"
+  pkill -f "user-data-dir=$PROFILE"
+  echo "AI panel set to $url"
+  exit 0
+fi
+
+if hyprctl clients -j | jq -e 'any(.[]; .workspace.name == "special:ai")' >/dev/null; then
+  toggle
+  exit 0
+fi
+
+url=$(cat "$DIR/ai-url" 2>/dev/null || echo https://chatgpt.com)
+proxy=$(cat "$DIR/ai-proxy" 2>/dev/null)
+command -v chromium >/dev/null || { notify-send "AI panel" "chromium is not installed"; exit 1; }
+setsid -f chromium --user-data-dir="$PROFILE" --app="$url" --class=gargantua-ai \
+  --ozone-platform=wayland --force-device-scale-factor=0.85 --no-first-run ${proxy:+--proxy-server="$proxy"} >"$HOME/.ai-panel.log" 2>&1

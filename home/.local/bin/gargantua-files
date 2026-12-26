@@ -1,0 +1,5 @@
+#!/bin/sh
+export QT_QUICK_CONTROLS_STYLE=Basic
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+export GFILES_BIN="$HOME/.local/bin/gargantua-files"
+exec "python3" "$HOME/.local/share/gargantua-files/gfiles.py" "$@" 2>>"$HOME/.gargantua-files.log"

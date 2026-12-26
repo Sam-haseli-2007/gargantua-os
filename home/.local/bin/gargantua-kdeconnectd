@@ -1,0 +1,5 @@
+#!/bin/sh
+# start the KDE Connect service inside the Hyprland session
+pgrep -x kdeconnectd >/dev/null && exit 0
+d=$(find /usr/lib /usr/libexec -name kdeconnectd -type f 2>/dev/null | head -n 1)
+[ -n "$d" ] && exec "$d"

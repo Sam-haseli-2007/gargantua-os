@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# usage: gargantua-overview-act go WS | focus ADDR WS | close ADDR | move ADDR WS
+# Each action tries the classic dispatcher first, then the Lua form, and checks the result. Log: ~/.overview-act.log
+LOG="$HOME/.overview-act.log"
+d() { hyprctl dispatch "$1" >/dev/null 2>&1; }
+clients() { hyprctl -j clients 2>/dev/null; }
+ws_of() { clients | python3 -c 'import json,sys
+a=sys.argv[1]
+print(next((c["workspace"]["id"] for c in json.load(sys.stdin) if c["address"]==a), -99))' "$1"; }
+cur_ws() { hyprctl -j activeworkspace 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])' 2>/dev/null; }
+cur_win() { hyprctl -j activewindow 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin).get("address",""))' 2>/dev/null; }
+log() { echo "$(date +%T) $*" >>"$LOG"; }
+case "$1" in
+ go)
+  ws="$2"
+  for c in "workspace $ws" "hl.dsp.focus({ workspace = $ws })" "hl.dsp.focus({ workspace = \"$ws\" })"; do
+    d "$c"; sleep 0.1
+    [ "$(cur_ws)" = "$ws" ] && { log "go $ws ok: $c"; exit 0; }
+  done
+  log "go $ws FAILED"; exit 1;;
+ focus)
+  a="0x${2#0x}"; ws="$3"
+  [ "$(cur_ws)" = "$ws" ] || for c in "workspace $ws" "hl.dsp.focus({ workspace = $ws })"; do d "$c"; sleep 0.1; [ "$(cur_ws)" = "$ws" ] && break; done
+  for c in "focuswindow address:$a" "hl.dsp.focus({ window = \"address:$a\" })"; do
+    d "$c"; sleep 0.08
+    [ "$(cur_win)" = "$a" ] && { log "focus $a ok: $c"; exit 0; }
+  done
+  log "focus $a FAILED"; exit 1;;
+ close)
+  a="0x${2#0x}"
+  for c in "closewindow address:$a" "hl.dsp.window.close({ window = \"address:$a\" })"; do
+    d "$c"; sleep 0.25
+    [ "$(ws_of "$a")" = "-99" ] && { log "close $a ok: $c"; exit 0; }
+  done
+  # some apps ask "save changes?" first; that is their own dialog, not an error
+  log "close $a: window still there (the app may be asking something)"; exit 0;;
+ move)
+  a="0x${2#0x}"; ws="$3"
+  for c in "movetoworkspacesilent $ws,address:$a" \
+           "hl.dsp.window.move({ workspace = $ws, follow = false, window = \"address:$a\" })" \
+           "hl.dsp.window.move({ workspace = $ws, window = \"address:$a\" })"; do
+    d "$c"; sleep 0.1
+    [ "$(ws_of "$a")" = "$ws" ] && { log "move $a -> $ws ok: $c"; exit 0; }
+  done
+  log "move $a -> $ws FAILED"; exit 1;;
+esac
+exit 2

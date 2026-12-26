@@ -1,0 +1,11 @@
+/* gargantua-settings-managed — Gargantua dock theme. Delete this line to keep your own edits. */
+window {
+    background: rgba(12, 11, 18, 0.72);
+    border-radius: 22px;
+    border: 1px solid rgba(245, 158, 11, 0.28);
+}
+#box { padding: 8px 10px; }
+button, image { background: none; border-style: none; box-shadow: none; color: #f3f4f6; }
+button { padding: 4px; margin: 0 3px; border-radius: 14px; }
+button:hover { background-color: rgba(245, 158, 11, 0.18); }
+#active { border-bottom: 3px solid #f59e0b; }

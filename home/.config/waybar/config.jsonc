@@ -1,0 +1,53 @@
+{
+  "layer": "top",
+  "height": 34,
+  "margin-top": 8,
+  "margin-left": 10,
+  "margin-right": 10,
+  "modules-left": [
+    "hyprland/workspaces"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "hyprland/language",
+    "pulseaudio",
+    "network",
+    "battery",
+    "tray"
+  ],
+  "clock": {
+    "format": "{:%H:%M  •  %a %d %b}"
+  },
+  "hyprland/language": {
+    "format": "  {}",
+    "format-en": "EN",
+    "format-fa": "FA",
+    "on-click": "$HOME/.local/bin/gargantua-kb-switch"
+  },
+  "pulseaudio": {
+    "format": "  {volume}%",
+    "format-muted": "  mute",
+    "on-click": "$HOME/.local/bin/gargantua-vol-action island",
+    "on-click-right": "$HOME/.local/bin/gargantua-vol-action mute",
+    "on-scroll-up": "$HOME/.local/bin/gargantua-vol-action up",
+    "on-scroll-down": "$HOME/.local/bin/gargantua-vol-action down"
+  },
+  "network": {
+    "format-wifi": "  {essid}",
+    "format-ethernet": "  LAN",
+    "format-disconnected": "  offline",
+    "on-click": "$HOME/.local/bin/gargantua-net-open",
+    "on-click-right": "$HOME/.local/bin/gargantua-net-open"
+  },
+  "battery": {
+    "format": "{icon}  {capacity}%",
+    "format-charging": "  {capacity}%",
+    "format-icons": [
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+#!/bin/sh
+# Run at login (idempotent). Waits for the Wayland session, then restores everything Settings manages.
+RT="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"; export XDG_RUNTIME_DIR="$RT"
+i=0
+while [ $i -lt 40 ]; do                       # up to ~20 s for the compositor socket
+  if [ -z "$WAYLAND_DISPLAY" ]; then
+    s=$(ls "$RT"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -1); [ -n "$s" ] && export WAYLAND_DISPLAY="$(basename "$s")"
+  fi
+  [ -n "$WAYLAND_DISPLAY" ] && [ -S "$RT/$WAYLAND_DISPLAY" ] && break
+  i=$((i+1)); sleep 0.5
+done
+if [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+  sig=$(ls -d "$RT"/hypr/*/ 2>/dev/null | tail -1); [ -n "$sig" ] && export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$sig")"
+fi
+LOG="$HOME/.gargantua-autostart.log"; echo "--- $(date) WAYLAND_DISPLAY=$WAYLAND_DISPLAY" >>"$LOG"
+if [ -f "$HOME/.config/hypr/hypridle.conf" ] && grep -q gargantua-settings-managed "$HOME/.config/hypr/hypridle.conf" 2>/dev/null; then
+  pidof hypridle >/dev/null || { command -v hypridle >/dev/null && setsid -f hypridle >>"$HOME/.settings-hypridle.log" 2>&1; }
+fi
+AGENT_RE='^(/[^ ]*/)?(hyprpolkitagent|polkit-gnome-authentication-agent-1|polkit-kde-authentication-agent-1|lxqt-policykit-agent|lxpolkit|polkit-mate-authentication-agent-1)( |$)'
+if ! pgrep -f "$AGENT_RE" >/dev/null; then
+  for a in /usr/libexec/hyprpolkitagent /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1; do
+    [ -x "$a" ] && { echo "starting polkit agent $a" >>"$LOG"; setsid -f "$a" >>"$LOG" 2>&1; break; }
+  done
+fi
+D="$(dirname "$0")"
+[ -f "$HOME/.config/gargantua/appearance.json" ] && python3 "$D/gappear.py" apply-wall >>"$HOME/.settings-wallpaper.log" 2>&1
+[ -f "$HOME/.config/gargantua/display.json" ] && python3 "$D/gdisplay.py" apply >>"$HOME/.settings-display.log" 2>&1
+[ -f "$HOME/.config/gargantua/input.json" ] && python3 "$D/ginput.py" apply >>"$HOME/.settings-input.log" 2>&1
+[ -f "$HOME/.config/gargantua/dock.json" ] && python3 "$D/gshell.py" dock-start >>"$HOME/.settings-dock.log" 2>&1
+[ -f "$HOME/.config/gargantua/overview.json" ] && python3 "$D/gshell.py" overview-start >>"$HOME/.settings-overview.log" 2>&1
+[ -f "$HOME/.config/gargantua/kbosd.json" ] && python3 "$D/ginput.py" kbosd-start >>"$HOME/.settings-kbosd.log" 2>&1
+[ -f "$HOME/.config/gargantua/anim.json" ] && python3 "$D/ganim.py" apply >>"$HOME/.settings-anim.log" 2>&1
+exit 0

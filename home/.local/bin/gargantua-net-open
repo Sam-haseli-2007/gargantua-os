@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+if command -v nm-connection-editor >/dev/null 2>&1; then
+  exec nm-connection-editor
+elif command -v iwgtk >/dev/null 2>&1; then
+  exec iwgtk
+else
+  exec "${TERMINAL:-kitty}" -e nmtui
+fi

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# usage: gargantua-launcher toggle | open | close
+call() { quickshell ipc -c launcher call launcher "$@" >/dev/null 2>&1; }
+call "$@" && exit 0
+pgrep -f 'quickshell -c launcher' >/dev/null || setsid -f quickshell -c launcher >"$HOME/.launcher.log" 2>&1
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 0.3; call "$@" && exit 0; done
+exit 1

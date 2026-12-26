@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+BAT=""
+for d in /sys/class/power_supply/BAT*; do
+  [ -d "$d" ] && BAT="$d" && break
+done
+[ -n "$BAT" ] || { echo "⚡ AC / Desktop"; exit 0; }
+
+cap="$(cat "$BAT/capacity" 2>/dev/null || echo "")"
+status="$(cat "$BAT/status" 2>/dev/null || echo "")"
+[ -n "$cap" ] || exit 0
+
+eta=""
+if [ "$status" = "Charging" ]; then
+  if [ -r "$BAT/time_to_full_now" ]; then
+    secs="$(cat "$BAT/time_to_full_now" 2>/dev/null || echo 0)"
+    if [ "$secs" -gt 0 ] 2>/dev/null; then
+      mins=$(( (secs + 59) / 60 ))
+      h=$(( mins / 60 ))
+      m=$(( mins % 60 ))
+      eta=$( [ "$h" -gt 0 ] && echo " • ~${h}h ${m}m to full" || echo " • ~${m}m to full" )
+    fi
+  elif [ -r "$BAT/energy_now" ] && [ -r "$BAT/energy_full" ] && [ -r "$BAT/power_now" ]; then
+    en_now="$(cat "$BAT/energy_now" 2>/dev/null || echo 0)"
+    en_full="$(cat "$BAT/energy_full" 2>/dev/null || echo 0)"
+    pwr="$(cat "$BAT/power_now" 2>/dev/null || echo 0)"
+    if [ "$pwr" -gt 0 ] && [ "$en_full" -gt "$en_now" ] 2>/dev/null; then
+      mins=$(( ((en_full - en_now) * 60 + pwr / 2) / pwr ))
+      h=$(( mins / 60 ))
+      m=$(( mins % 60 ))
+      eta=$( [ "$h" -gt 0 ] && echo " • ~${h}h ${m}m to full" || echo " • ~${m}m to full" )
+    fi
+  elif [ -r "$BAT/charge_now" ] && [ -r "$BAT/charge_full" ] && [ -r "$BAT/current_now" ]; then
+    ch_now="$(cat "$BAT/charge_now" 2>/dev/null || echo 0)"
+    ch_full="$(cat "$BAT/charge_full" 2>/dev/null || echo 0)"
+    cur="$(cat "$BAT/current_now" 2>/dev/null || echo 0)"
+    if [ "$cur" -gt 0 ] && [ "$ch_full" -gt "$ch_now" ] 2>/dev/null; then
+      mins=$(( ((ch_full - ch_now) * 60 + cur / 2) / cur ))
+      h=$(( mins / 60 ))
+      m=$(( mins % 60 ))
+      eta=$( [ "$h" -gt 0 ] && echo " • ~${h}h ${m}m to full" || echo " • ~${m}m to full" )
+    fi
+  fi
+fi
+
+case "$status" in
+  Charging)    echo "⚡ ${cap}%${eta}" ;;
+  Full)        echo "⚡ 100% Full" ;;
+  Discharging) echo "🔋 ${cap}%" ;;
+  *)           echo "🔋 ${cap}%" ;;
+esac

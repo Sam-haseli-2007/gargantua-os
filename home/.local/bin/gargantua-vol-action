@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+case "${1:-island}" in
+  mute)
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || pactl set-sink-mute @DEFAULT_AUDIO_SINK@ toggle >/dev/null 2>&1 || true
+    ;;
+  up)
+    wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ >/dev/null 2>&1 || pactl set-sink-volume @DEFAULT_AUDIO_SINK@ +5% >/dev/null 2>&1 || true
+    ;;
+  down)
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- >/dev/null 2>&1 || pactl set-sink-volume @DEFAULT_AUDIO_SINK@ -5% >/dev/null 2>&1 || true
+    ;;
+  island|*)
+    quickshell -c island ipc call island vol >/dev/null 2>&1 || true
+    ;;
+esac

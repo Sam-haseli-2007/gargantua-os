@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+OUT="/var/lib/gargantua/power-status.txt"
+TMP="/var/lib/gargantua/.power-status.tmp"
+while true; do
+  $HOME/.local/bin/gargantua-power-status > "$TMP" 2>/dev/null || true
+  chmod 644 "$TMP" 2>/dev/null || true
+  mv -f "$TMP" "$OUT" 2>/dev/null || true
+  sleep 15
+done

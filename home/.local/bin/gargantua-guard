@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Gargantua RAM & Thermal Sentinel
+
+RAM_LIMIT=85
+TEMP_LIMIT=82
+COOLDOWN=180
+LAST_ALERT=0
+
+get_max_temp() {
+  local max_t=0
+  for z in /sys/class/thermal/thermal_zone*/temp; do
+    if [ -r "$z" ]; then
+      local val=$(cat "$z" 2>/dev/null)
+      val=$(( val / 1000 ))
+      [ "$val" -gt "$max_t" ] && max_t=$val
+    fi
+  done
+  echo "$max_t"
+}
+
+send_alert() {
+  local title="$1"
+  local msg="$2"
+  local now=$(date +%s)
+  if (( now - LAST_ALERT >= COOLDOWN )); then
+    LAST_ALERT=$now
+    if command -v notify-send >/dev/null 2>&1; then
+      notify-send -u critical -a "Gargantua Guard" "$title" "$msg"
+    fi
+  fi
+}
+
+case "${1:-daemon}" in
+  clean)
+    sync
+    sudo -n sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null || true
+    echo -e "\033[38;2;245;158;11m◈ Gargantua Guard:\033[0m PageCache & filesystem buffers flushed."
+    gargantua-stat
+    ;;
+
+  test-alert)
+    notify-send -u critical -a "Gargantua Guard" "🔥 Thermal Warning (${TEMP_LIMIT}°C+)" "i7-7600U temperature is elevated. Run gstat or gclean if needed."
+    ;;
+
+  daemon)
+    while true; do
+      MEM_PCT=$(free | awk '/^Mem:/ {printf "%.0f", $3/$2 * 100}')
+      TEMP_C=$(get_max_temp)
+
+      if [ "$MEM_PCT" -ge "$RAM_LIMIT" ]; then
+        send_alert "⚠️ RAM Warning (${MEM_PCT}%)" "Memory usage is high. Run gstat or gclean to inspect or free cache."
+      fi
+
+      if [ "$TEMP_C" -ge "$TEMP_LIMIT" ]; then
+        send_alert "🔥 Thermal Warning (${TEMP_C}°C)" "CPU temperature is high on i7-7600U. Check gstat or reduce heavy load."
+      fi
+
+      sleep 15
+    done
+    ;;
+esac

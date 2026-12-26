@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+AMBER='\033[38;2;245;158;11m'
+GOLD='\033[38;2;253;230;138m'
+GREEN='\033[38;2;34;197;94m'
+RED='\033[38;2;239;68;68m'
+GRAY='\033[38;2;156;163;175m'
+BOLD='\033[1m'
+RESET='\033[0m'
+
+draw_bar() {
+local pct=$1
+local width=24
+local filled=$(( pct * width / 100 ))
+[ "$filled" -gt "$width" ] && filled=$width
+[ "$filled" -lt 0 ] && filled=0
+local empty=$(( width - filled ))
+local color="$GREEN"
+[ "$pct" -ge 70 ] && color="$AMBER"
+[ "$pct" -ge 85 ] && color="$RED"
+
+printf "${color}"
+for ((i=0; i<filled; i++)); do printf "█"; done
+printf "${GRAY}"
+for ((i=0; i<empty; i++)); do printf "░"; done
+printf "${RESET} ${BOLD}%3d%%${RESET}" "$pct"
+}
+
+get_temp() {
+local max_t=0
+for z in /sys/class/thermal/thermal_zone*/temp; do
+if [ -r "$z" ]; then
+  local val=$(cat "$z" 2>/dev/null)
+  val=$(( val / 1000 ))
+  [ "$val" -gt "$max_t" ] && max_t=$val
+fi
+done
+echo "$max_t"
+}
+
+MEM_TOTAL=$(free -m | awk '/^Mem:/ {print $2}')
+MEM_USED=$(free -m | awk '/^Mem:/ {print $3}')
+MEM_PCT=$(( MEM_USED * 100 / MEM_TOTAL ))
+
+ZRAM_INFO=$(zramctl --noheadings --output DATA,TOTAL 2>/dev/null | head -n 1 | xargs)
+[ -z "$ZRAM_INFO" ] && ZRAM_INFO="Inactive"
+
+CPU_LOAD=$(awk '{print $1}' /proc/loadavg)
+CPU_PCT=$(awk -v l="$CPU_LOAD" 'BEGIN {p=int(l*25); if(p>100)p=100; print p}')
+TEMP_C=$(get_temp)
+TEMP_PCT=$(( TEMP_C > 100 ? 100 : TEMP_C ))
+
+BAT_CAP="N/A"
+BAT_STAT=""
+for b in /sys/class/power_supply/BAT*; do
+if [ -d "$b" ]; then
+BAT_CAP=$(cat "$b/capacity" 2>/dev/null)
+BAT_STAT=$(cat "$b/status" 2>/dev/null)
+break
+fi
+done
+
+UPTIME_STR=$(uptime -p | sed 's/^up //')
+GUARD_STAT=$(systemctl --user is-active gargantua-guard.service 2>/dev/null || echo "inactive")
+
+clear
+echo -e "${AMBER}╔══════════════════════════════════════════════════════════════════════╗${RESET}"
+echo -e "${AMBER}║${RESET}  ${BOLD}${GOLD}◈ GARGANTUA TELEMETRY & CORE STATUS${RESET}   ${GRAY}│${RESET}   ${GRAY}HP EliteBook 840 G5${RESET}         ${AMBER}║${RESET}"
+echo -e "${AMBER}╠══════════════════════════════════════════════════════════════════════╣${RESET}"
+printf "${AMBER}║${RESET}  ${BOLD}CPU Load  :${RESET} "; draw_bar "$CPU_PCT"; printf "  ${GRAY}(Load: %s)${RESET}\n" "$CPU_LOAD"
+printf "${AMBER}║${RESET}  ${BOLD}CPU Temp  :${RESET} "; draw_bar "$TEMP_PCT"; printf "  ${GRAY}(%s°C / i7-7600U)${RESET}\n" "$TEMP_C"
+printf "${AMBER}║${RESET}  ${BOLD}Memory    :${RESET} "; draw_bar "$MEM_PCT"; printf "  ${GRAY}(%sMB / %sMB)${RESET}\n" "$MEM_USED" "$MEM_TOTAL"
+echo -e "${AMBER}╠──────────────────────────────────────────────────────────────────────╣${RESET}"
+echo -e "${AMBER}║${RESET}  ${BOLD}${GOLD}⚡ ZRAM Pool :${RESET} ${GREEN}${ZRAM_INFO}${RESET}      ${BOLD}${GOLD}🔋 Battery :${RESET} ${AMBER}${BAT_CAP}%${RESET} ${GRAY}(${BAT_STAT})${RESET}"
+echo -e "${AMBER}║${RESET}  ${BOLD}${GOLD}🛡️ Guard     :${RESET} ${GREEN}${GUARD_STAT}${RESET}          ${BOLD}${GOLD}⏱️ Uptime  :${RESET} ${GRAY}${UPTIME_STR}${RESET}"
+echo -e "${AMBER}╠──────────────────────────────────────────────────────────────────────╣${RESET}"
+echo -e "${AMBER}║${RESET}  ${BOLD}${GOLD}🔥 Top RAM Consumers:${RESET}"
+ps -eo comm,%mem,%cpu --sort=-%mem | awk 'NR>1 && NR<=5 {printf "     \033[38;2;245;158;11m•\033[0m %-22s MEM: \033[1m%5s%%\033[0m   CPU: %5s%%\n", $1, $2, $3}'
+echo -e "${AMBER}╚══════════════════════════════════════════════════════════════════════╝${RESET}\n"

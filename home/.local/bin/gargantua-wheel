@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# usage: gargantua-wheel next | prev | toggle | close
+call() { quickshell ipc -c wheel call wheel "$@" >/dev/null 2>&1; }
+call "$@" && exit 0
+pgrep -f 'quickshell -c wheel' >/dev/null || setsid -f quickshell -c wheel >"$HOME/.wheel.log" 2>&1
+for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.3; call "$@" && exit 0; done
+exit 1

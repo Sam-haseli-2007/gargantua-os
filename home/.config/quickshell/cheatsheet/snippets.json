@@ -1,0 +1,158 @@
+[
+  {
+    "cat": "Packages",
+    "title": "Install local .deb package",
+    "desc": "نصب بسته دبیان با حل خودکار وابستگی‌ها",
+    "cmd": "sudo apt install ./package.deb"
+  },
+  {
+    "cat": "Packages",
+    "title": "Extract .tar.gz / .tgz archive",
+    "desc": "استخراج فایل فشرده tar.gz در پوشه فعلی",
+    "cmd": "tar -xzvf archive.tar.gz"
+  },
+  {
+    "cat": "Packages",
+    "title": "Extract .tar.xz archive",
+    "desc": "استخراج فایل فشرده tar.xz",
+    "cmd": "tar -xJvf archive.tar.xz"
+  },
+  {
+    "cat": "Packages",
+    "title": "Extract .zip archive",
+    "desc": "باز کردن فایل zip در پوشه دلخواه",
+    "cmd": "unzip archive.zip -d ./extracted"
+  },
+  {
+    "cat": "Packages",
+    "title": "Extract .7z archive",
+    "desc": "استخراج فایل‌های 7zip",
+    "cmd": "7z x archive.7z"
+  },
+  {
+    "cat": "Packages",
+    "title": "Run .AppImage file",
+    "desc": "اجرای مستقیم فایل‌های AppImage",
+    "cmd": "chmod +x app.AppImage && ./app.AppImage"
+  },
+  {
+    "cat": "Packages",
+    "title": "Install .run / .sh installer",
+    "desc": "اجرای اسکریپت نصب‌کننده با دسترسی اجرا",
+    "cmd": "chmod +x installer.run && sudo ./installer.run"
+  },
+  {
+    "cat": "Packages",
+    "title": "Full Debian system upgrade & cleanup",
+    "desc": "به‌روزرسانی کامل دبیان و حذف پکیج‌های اضافی",
+    "cmd": "sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y"
+  },
+  {
+    "cat": "Packages",
+    "title": "Fix broken apt dependencies",
+    "desc": "تعمیر وابستگی‌های ناقص بسته‌های نصب‌شده",
+    "cmd": "sudo apt --fix-broken install"
+  },
+  {
+    "cat": "Packages",
+    "title": "Search package in Debian repos",
+    "desc": "جست‌وجوی نام پکیج در مخازن دبیان",
+    "cmd": "apt search keyword"
+  },
+  {
+    "cat": "Git",
+    "title": "Initialize repo & first commit",
+    "desc": "ساخت مخزن گیت جدید و ثبت اولین کامیت",
+    "cmd": "git init && git add . && git commit -m \"Initial commit\""
+  },
+  {
+    "cat": "Git",
+    "title": "Stage all, commit & push",
+    "desc": "ثبت تغییرات و ارسال به مخزن ریموت",
+    "cmd": "git add -A && git commit -m \"update\" && git push"
+  },
+  {
+    "cat": "Git",
+    "title": "Create & switch to new branch",
+    "desc": "ساخت شاخه جدید و جابه‌جایی روی آن",
+    "cmd": "git checkout -b feature-name"
+  },
+  {
+    "cat": "Git",
+    "title": "Undo last commit (keep changes)",
+    "desc": "لغو آخرین کامیت بدون پاک شدن کدها",
+    "cmd": "git reset --soft HEAD~1"
+  },
+  {
+    "cat": "Git",
+    "title": "Stash working changes temporarily",
+    "desc": "ذخیره موقت تغییرات برای تغییر شاخه یا pull",
+    "cmd": "git stash push -m \"wip\""
+  },
+  {
+    "cat": "Git",
+    "title": "Restore stashed changes",
+    "desc": "بازگرداندن آخرین تغییرات ذخیره‌شده در stash",
+    "cmd": "git stash pop"
+  },
+  {
+    "cat": "Git",
+    "title": "Pretty compact commit history",
+    "desc": "نمایش گرافیکی و خلاصه تاریخچه کامیت‌ها",
+    "cmd": "git log --oneline --graph --decorate -n 15"
+  },
+  {
+    "cat": "System",
+    "title": "Check open listening ports",
+    "desc": "نمایش پورت‌های باز و برنامه‌های متصل به شبکه",
+    "cmd": "ss -tulnp"
+  },
+  {
+    "cat": "System",
+    "title": "Check failed systemd services",
+    "desc": "بررسی سرویس‌های دچار خطا در لینوکس",
+    "cmd": "systemctl --failed"
+  },
+  {
+    "cat": "System",
+    "title": "Check disk space usage",
+    "desc": "نمایش فضای اشغال‌شده پارتیشن‌ها",
+    "cmd": "df -h"
+  },
+  {
+    "cat": "System",
+    "title": "Check directory sizes",
+    "desc": "نمایش حجم پوشه‌های مسیر فعلی",
+    "cmd": "du -sh * | sort -h"
+  },
+  {
+    "cat": "System",
+    "title": "Scan & list Wi-Fi networks",
+    "desc": "اسکن شبکه‌های وای‌فای اطراف در ترمینال",
+    "cmd": "nmcli device wifi list --rescan yes"
+  },
+  {
+    "cat": "Gargantua",
+    "title": "Restart Gargantua Island",
+    "desc": "راه‌اندازی مجدد جزیره بالای صفحه",
+    "cmd": "pkill -f 'quickshell -c island'; setsid -f quickshell -c island >~/.island.log 2>&1"
+  },
+  {
+    "cat": "Gargantua",
+    "title": "Enroll fingerprint (HP EliteBook)",
+    "desc": "ثبت اثر انگشت جدید در سنسور لپ‌تاپ",
+    "cmd": "fprintd-enroll"
+  },
+  {
+    "cat": "Gargantua",
+    "title": "Verify enrolled fingerprint",
+    "desc": "تست شناسایی اثر انگشت ثبت‌شده",
+    "cmd": "fprintd-verify"
+  },
+  {
+    "cat": "Gargantua",
+    "title": "Edit CheatSheet snippets",
+    "desc": "باز کردن فایل دستورات برای افزودن دستور جدید",
+    "cmd": "${EDITOR:-nano} ~/.config/quickshell/cheatsheet/snippets.json"
+  }
+]

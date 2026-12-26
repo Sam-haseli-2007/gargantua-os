@@ -1,0 +1,17 @@
+#!/bin/sh
+# gs-sched <poweroff|reboot|suspend|lock> [warn-seconds]
+act="$1"; warn="${2:-60}"
+case "$act" in
+  poweroff|reboot)
+    if [ "$warn" -gt 0 ] 2>/dev/null; then
+      command -v notify-send >/dev/null && notify-send -u critical -a Gargantua "Scheduled ${act}" "In ${warn} seconds. Open Settings > Power & Sleep to cancel." 
+      sleep "$warn"
+    fi ;;
+esac
+case "$act" in
+  poweroff) exec systemctl poweroff ;;
+  reboot)   exec systemctl reboot ;;
+  suspend)  exec systemctl suspend ;;
+  lock)     pidof hyprlock >/dev/null && exit 0; command -v hyprlock >/dev/null && exec hyprlock; exec loginctl lock-session ;;
+esac
+exit 2

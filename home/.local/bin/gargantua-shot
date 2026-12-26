@@ -1,0 +1,18 @@
+#!/bin/sh
+# usage: gargantua-shot area|screen
+dir="$HOME/Pictures/Screenshots"
+mkdir -p "$dir"
+f="$dir/shot-$(date +%F_%H-%M-%S).png"
+if [ "$1" = area ]; then
+  pgrep -x slurp >/dev/null && exit 0
+  sleep 0.4   # let the island close first
+  g=$(slurp -b 05050899 -c f59e0bff -w 2) || exit 0
+  grim -g "$g" "$f" || exit 1
+else
+  sleep 0.4
+  grim "$f" || exit 1
+fi
+wl-copy --type image/png < "$f"
+a=$(notify-send -a Screenshot -h "string:image-path:$f" -A open=Open \
+      "Screenshot saved" "Copied to clipboard. ${f##*/}")
+if [ "$a" = open ]; then xdg-open "$f"; fi
